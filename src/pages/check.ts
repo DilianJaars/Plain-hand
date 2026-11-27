@@ -2,9 +2,10 @@ import type { Mount } from "../router";
 import type { Analysis, Sensitivity, Sentence, SignalId } from "../types";
 import { SIGNALS, analyze, levelLabel, rhythmLabel, tipsFor } from "../analyzer";
 import { copyText, esc } from "../format";
-import { MAX_TEXT_CHARS, loadDraft, loadSettings, saveDraft, saveSettings } from "../storage";
+import { MAX_TEXT_CHARS, getItem, setItem, loadDraft, loadSettings, saveDraft, saveSettings } from "../storage";
 import { ACCEPT, FileProblem, SUPPORTED_LABEL, readFileText } from "../files";
 import { SAMPLE_TEXT } from "../sample";
+import { addCheck, parseHistory, progressHtml } from "../progress";
 
 type PanelId = "overview" | "flags" | "signals" | "declare" | "report" | "settings";
 
@@ -94,6 +95,12 @@ export const mount: Mount = (root) => {
     filter: null,
     panel: "overview",
     cursor: -1,
+  };
+
+  let history = parseHistory(getItem("history"));
+  const resetHistory = (): void => {
+    history = [];
+    setItem("history", "[]");
   };
 
   const persist = (): void => saveDraft({ text: state.text, declared: [...state.declared], sample: state.sample });
@@ -274,6 +281,7 @@ export const mount: Mount = (root) => {
         "<div><dt>Words in red</dt><dd>" + a.flaggedPct + "%</dd></div>" +
         "<div><dt>Rhythm</dt><dd>" + r.word + "</dd></div>" +
         "<div><dt>Words</dt><dd>" + a.totalWords + "</dd></div></dl>" +
+        progressHtml(history) +
         '<p class="verdict-text">' + verdict + "</p>" +
         '<p class="muted small">' + r.detail + "</p>" +
         (n
@@ -373,6 +381,10 @@ export const mount: Mount = (root) => {
     state.editing = false;
     state.filter = null;
     state.cursor = -1;
+    if (!state.sample && state.analysis.sentences.length) {
+      history = addCheck(history, state.analysis.flaggedPct);
+      setItem("history", JSON.stringify(history));
+    }
     persist();
     renderAll();
   }
@@ -411,6 +423,7 @@ export const mount: Mount = (root) => {
       const text = await readFileText(f);
       state.text = text;
       state.sample = false;
+      if (f.name !== state.fileName) resetHistory();
       state.fileName = f.name;
       state.declared.clear();
       state.panel = "overview";
@@ -437,6 +450,7 @@ export const mount: Mount = (root) => {
     renderAll();
   });
   $<HTMLElement>("#sample").addEventListener("click", () => {
+    resetHistory();
     state.text = SAMPLE_TEXT;
     state.sample = true;
     state.fileName = "";
@@ -445,6 +459,7 @@ export const mount: Mount = (root) => {
     read();
   });
   $<HTMLElement>("#clear").addEventListener("click", () => {
+    resetHistory();
     state.text = "";
     state.sample = false;
     state.fileName = "";

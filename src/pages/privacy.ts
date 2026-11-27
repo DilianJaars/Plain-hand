@@ -1,7 +1,7 @@
 import type { Mount } from "../router";
 import { clearDraftData } from "../storage";
 
-const UPDATED = "12 October 2026";
+const UPDATED = "27 November 2026";
 
 const HTML = `
 <section class="page">
@@ -18,12 +18,13 @@ const HTML = `
     <p>Your writing is never collected. Plainhand has no accounts, no sign-up, no cookies, no analytics, no advertising and no tracking. The only information that can reach a server is a review you choose to submit (see Reviews below).</p>
 
     <h2>What is stored on your device</h2>
-    <p>Your browser's local storage keeps four things so the site works between visits:</p>
+    <p>Your browser's local storage keeps these things so the site works between visits:</p>
     <ul>
       <li>The draft text you pasted or typed, and which sentences you tagged as AI-assisted.</li>
       <li>The details you typed into the Declare page (tool, purpose, course).</li>
       <li>How many seconds of today's free 4 hours you have used, by date.</li>
       <li>Your check settings, your colour choice, and any reviews you wrote, if reviews are saved on this device.</li>
+      <li>The flagged percentage of your last few checks, and when the rating pop-up may next appear.</li>
     </ul>
     <p>This data never leaves your browser. It is not shared with us or anyone else. It is needed for the site to work, so no consent banner is required for it.</p>
 
@@ -32,7 +33,7 @@ const HTML = `
     <p>Your hosting provider may keep ordinary server logs (IP address, time, page requested). We do not control or read them for this site beyond security and troubleshooting.</p>
 
     <h2>Reviews</h2>
-    <p>Reviews are optional. A review has a rating, your review text and an optional name you choose. Do not include personal details such as your university, student number or other people's names.</p>
+    <p>Reviews are optional. A review has a rating, your review text and an optional name you choose. A rating sent from the pop-up can have no text and is anonymous. Do not include personal details such as your university, student number or other people's names.</p>
     <p>If the site owner has connected a shared review service, a review you send is transmitted to it and stored there. It is held until it has been checked, and is then shown publicly on the Home and Reviews pages with the name you entered and the date. The service uses your IP address only briefly in memory to limit spam and does not store it. To have a review removed, contact us at the address above and describe it. The legal basis for processing it is your consent, which you give by sending it.</p>
     <p>If no shared review service is connected, a review is saved only on your own device and no one else can see it.</p>
 

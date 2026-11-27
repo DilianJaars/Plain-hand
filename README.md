@@ -75,6 +75,12 @@ curl -X DELETE -H "Authorization: Bearer $ADMIN_TOKEN" https://reviews.your-host
 
 The service rate-limits by IP in memory (5 reviews an hour), ignores a hidden honeypot field, caps request size, and never stores IP addresses. The build adds the service's origin to the site's Content Security Policy.
 
+## Rating pop-up and progress
+
+After about two and a half minutes on the site, a small card asks for a 1 to 5 star rating with an optional comment. "Not now" brings it back after 3 days, sending waits 60 days, and "Don't ask again" stops it. It never opens while someone is typing. Timing is set in `src/prompt-schedule.ts`. If you run the review service, redeploy it so it accepts ratings without a comment.
+
+The Check page also shows the flagged percentage of your last 8 checks, so you can see a draft improve.
+
 ## The 4 hour limit
 
 The allowance is counted in the browser, per device and per day, and goes down whenever the site is open and visible. It is a fair-use guide, not a hard lock: clearing site data resets it. A hard limit needs sign-in and a server that keeps the count.

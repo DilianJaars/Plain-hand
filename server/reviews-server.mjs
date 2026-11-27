@@ -201,10 +201,11 @@ const server = http.createServer(async (req, res) => {
       const text = clean(data.text, LIMITS.textMax + 1);
       const name = clean(data.name, LIMITS.nameMax + 1);
       if (!Number.isInteger(rating) || rating < 1 || rating > 5) return send(res, 400, { error: "rating" });
-      if (text.length < LIMITS.textMin || text.length > LIMITS.textMax) return send(res, 400, { error: "text" });
+      // An empty text is a rating on its own. Anything written must still say something.
+      if ((text && text.length < LIMITS.textMin) || text.length > LIMITS.textMax) return send(res, 400, { error: "text" });
       if (name.length > LIMITS.nameMax) return send(res, 400, { error: "name" });
       if ((await store.count()) >= LIMITS.maxStored) return send(res, 503, { error: "full" });
-      const publish = AUTO_APPROVE && !LINKISH.test(text) && !LINKISH.test(name) && !(await store.hasText(text));
+      const publish = AUTO_APPROVE && !LINKISH.test(text) && !LINKISH.test(name) && !(text && (await store.hasText(text)));
       await store.add({ id: randomUUID(), name: name || "Anonymous", rating, text, createdAt: Date.now(), approved: publish });
       return send(res, 201, { ok: true, pending: !publish });
     }

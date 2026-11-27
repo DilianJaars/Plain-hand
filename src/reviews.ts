@@ -40,7 +40,7 @@ function toReview(v: unknown, mine = false): Review | null {
   const rating = Number(v["rating"]);
   const text = typeof v["text"] === "string" ? clean(v["text"], LIMITS.textMax) : "";
   const id = typeof v["id"] === "string" ? v["id"].slice(0, 64) : "";
-  if (!id || !text || !Number.isInteger(rating) || rating < 1 || rating > 5) return null;
+  if (!id || !Number.isInteger(rating) || rating < 1 || rating > 5) return null;
   const name = typeof v["name"] === "string" ? clean(v["name"], LIMITS.nameMax) : "";
   const createdAt = Number(v["createdAt"]);
   return { id, name: name || "Anonymous", rating, text, createdAt: Number.isFinite(createdAt) ? createdAt : 0, mine };
@@ -72,10 +72,10 @@ export async function listReviews(): Promise<ReviewList> {
   }
 }
 
-export function validate(name: string, rating: number, text: string): string | null {
+export function validate(name: string, rating: number, text: string, textOptional = false): string | null {
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return "Choose a rating from 1 to 5.";
   const t = clean(text, LIMITS.textMax + 1);
-  if (t.length < LIMITS.textMin) return "Write at least " + LIMITS.textMin + " characters so the review says something.";
+  if (t.length < LIMITS.textMin && !(textOptional && !t)) return "Write at least " + LIMITS.textMin + " characters so the review says something.";
   if (t.length > LIMITS.textMax) return "Keep the review under " + LIMITS.textMax + " characters.";
   if (clean(name, LIMITS.nameMax + 1).length > LIMITS.nameMax) return "Keep the name under " + LIMITS.nameMax + " characters.";
   return null;
@@ -83,8 +83,8 @@ export function validate(name: string, rating: number, text: string): string | n
 
 let lastSubmit = 0;
 
-export async function submitReview(name: string, rating: number, text: string, honeypot: string): Promise<SubmitResult> {
-  const problem = validate(name, rating, text);
+export async function submitReview(name: string, rating: number, text: string, honeypot: string, textOptional = false): Promise<SubmitResult> {
+  const problem = validate(name, rating, text, textOptional);
   if (problem) return { ok: false, message: problem };
   if (Date.now() - lastSubmit < 20_000) return { ok: false, message: "Give it a few seconds before sending another." };
   lastSubmit = Date.now();
@@ -148,7 +148,7 @@ export function cards(reviews: Review[]): string {
     reviews
       .map(
         (r) =>
-          '<li class="rv-card">' + stars(r.rating) + '<p class="rv-text">' + esc(r.text) + "</p>" +
+          '<li class="rv-card">' + stars(r.rating) +  (r.text ? '<p class="rv-text">' + esc(r.text) + "</p>" : "") +
           '<p class="rv-by"><b>' + esc(r.name) + "</b>" + (r.createdAt ? " · " + fmt.format(new Date(r.createdAt)) : "") +
           (r.mine ? ' · <span class="rv-mine">only on this device</span>' : "") + "</p></li>",
       )

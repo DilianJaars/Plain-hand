@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const out = mkdtempSync(join(tmpdir(), "plainhand-test-"));
 
-for (const name of ["analyzer", "declaration", "sample"]) {
+for (const name of ["analyzer", "declaration", "sample", "progress", "prompt-schedule"]) {
   await build({
     entryPoints: [join(root, "src", name + ".ts")],
     bundle: true,
@@ -131,6 +131,28 @@ test("declaration: none, short and full", () => {
 test("declaration with placeholders when fields are empty", () => {
   const d = buildDeclaration({ used: true, tool: "", purpose: "", course: "", style: "short", tagged: [{ para: 0, pos: 1 }], totalSentences: 3, date: new Date() });
   assert.match(d, /\[tool name\]/);
+});
+
+const { addCheck, parseHistory, MAX_HISTORY } = await import(pathToFileURL(join(out, "progress.mjs")).href);
+const { FRESH, SEEN_SECONDS, isDue, afterOutcome } = await import(pathToFileURL(join(out, "prompt-schedule.mjs")).href);
+
+test("progress history skips repeats, stays short and rejects bad data", () => {
+  assert.deepEqual(addCheck([40], 40), [40]);
+  let h = [];
+  for (let i = 0; i < 20; i++) h = addCheck(h, i);
+  assert.equal(h.length, MAX_HISTORY);
+  assert.deepEqual(parseHistory('[10,"x",500,20]'), [10, 20]);
+  assert.deepEqual(parseHistory("nope"), []);
+});
+
+test("rating pop-up waits, backs off and can be turned off", () => {
+  const now = 1_000_000;
+  assert.ok(!isDue(FRESH, now));
+  assert.ok(isDue({ ...FRESH, seen: SEEN_SECONDS }, now));
+  const later = { ...afterOutcome("later", now), seen: SEEN_SECONDS };
+  assert.ok(!isDue(later, now));
+  assert.ok(isDue(later, now + 4 * 86_400_000));
+  assert.ok(!isDue({ ...afterOutcome("never", now), seen: SEEN_SECONDS }, now * 1000));
 });
 
 console.log("\n" + passed + " tests passed");
